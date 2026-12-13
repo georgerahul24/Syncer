@@ -3,18 +3,26 @@ import type { Folder, Tag } from '../types';
 import { BOOK_DRAG_MIME } from './BookCard';
 import styles from './LibrarySidebar.module.css';
 
-export type LibraryFilter = { kind: 'all' } | { kind: 'unfiled' } | { kind: 'folder'; id: string } | { kind: 'tag'; name: string };
+export type LibraryFilter =
+  | { kind: 'all' }
+  | { kind: 'unfiled' }
+  | { kind: 'folder'; id: string }
+  | { kind: 'tag'; name: string }
+  // An automatic folder: every book detected as part of this series.
+  | { kind: 'series'; name: string };
 
 function filtersEqual(a: LibraryFilter, b: LibraryFilter): boolean {
   if (a.kind !== b.kind) return false;
   if (a.kind === 'folder' && b.kind === 'folder') return a.id === b.id;
   if (a.kind === 'tag' && b.kind === 'tag') return a.name === b.name;
+  if (a.kind === 'series' && b.kind === 'series') return a.name === b.name;
   return true;
 }
 
 export default function LibrarySidebar({
   folders,
   tags,
+  series,
   filter,
   onFilterChange,
   onCreateFolder,
@@ -25,6 +33,8 @@ export default function LibrarySidebar({
 }: {
   folders: Folder[];
   tags: Tag[];
+  /** Automatic folders, one per detected series. Built from the books, so they need no managing. */
+  series: Array<{ name: string; count: number }>;
   filter: LibraryFilter;
   onFilterChange: (f: LibraryFilter) => void;
   onCreateFolder: (name: string) => void;
@@ -156,6 +166,26 @@ export default function LibrarySidebar({
         </div>
       )}
       {folders.length === 0 && !addingFolder && totalBooks === 0 && null}
+
+      {series.length > 0 && (
+        <>
+          <div className={styles.sectionHeader}>
+            <span className={styles.sectionTitle}>Series</span>
+          </div>
+          {series.map((s) => (
+            <button
+              key={s.name}
+              type="button"
+              className={`${styles.item} ${filtersEqual(filter, { kind: 'series', name: s.name }) ? styles.itemActive : ''}`}
+              onClick={() => onFilterChange({ kind: 'series', name: s.name })}
+              title="Made automatically from the books' series"
+            >
+              <span className={styles.itemLabel}>{s.name}</span>
+              <span className={styles.count}>{s.count}</span>
+            </button>
+          ))}
+        </>
+      )}
 
       {tags.length > 0 && (
         <>

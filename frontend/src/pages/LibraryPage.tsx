@@ -475,7 +475,8 @@ export default function LibraryPage() {
     .slice(0, 8);
   // Just the last few: everything else is in All Books below.
   const recentlyAdded = [...books].sort((a, b) => (b.createdAt > a.createdAt ? 1 : -1)).slice(0, 3);
-  const seriesGroups = groupBySeries(books);
+  // Every detected series, even one you only have one book of so far.
+  const seriesGroups = groupBySeries(books, 1);
   const allBooks = [...books].sort(compareBooks);
 
   const filteredBooks = books
@@ -483,6 +484,7 @@ export default function LibraryPage() {
       if (filter.kind === 'folder') return b.folderId === filter.id;
       if (filter.kind === 'unfiled') return b.folderId === null;
       if (filter.kind === 'tag') return b.tags.some((t) => t.name === filter.name);
+      if (filter.kind === 'series') return b.series?.toLocaleLowerCase() === filter.name.toLocaleLowerCase();
       return true;
     })
     .sort(compareBooks);
@@ -494,7 +496,9 @@ export default function LibraryPage() {
         ? 'Unfiled'
         : filter.kind === 'tag'
           ? `#${filter.name}`
-          : 'All Books';
+          : filter.kind === 'series'
+            ? filter.name
+            : 'All Books';
 
   return (
     <div
@@ -607,6 +611,7 @@ export default function LibraryPage() {
             <LibrarySidebar
               folders={folders}
               tags={tags}
+              series={seriesGroups.map((g) => ({ name: g.name, count: g.books.length }))}
               filter={filter}
               onFilterChange={setFilter}
               onCreateFolder={createFolder}
@@ -668,7 +673,7 @@ export default function LibraryPage() {
                     {seriesGroups.map((g) => (
                       <div key={g.name} className={styles.seriesGroup}>
                         <h3 className={styles.seriesName}>
-                          {g.name} <span className={styles.seriesCount}>{g.books.length} books</span>
+                          {g.name} <span className={styles.seriesCount}>{g.books.length === 1 ? '1 book' : `${g.books.length} books`}</span>
                         </h3>
                         <div className={styles.row}>
                           {g.books.map((b) => (
