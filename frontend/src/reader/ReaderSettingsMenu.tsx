@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from 'react';
 import type { BookFormat, ReaderPadding, ReaderSettings, ReaderTheme } from '../types';
 import styles from './ReaderSettingsMenu.module.css';
 
-const THEMES: ReaderTheme[] = ['paper', 'sepia', 'dark'];
+const THEMES: ReaderTheme[] = ['paper', 'dark'];
 const FONTS = [
   { id: 'georgia', label: 'Serif' },
   { id: 'system', label: 'Sans' },

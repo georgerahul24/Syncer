@@ -2,10 +2,10 @@ import type Rendition from 'epubjs/types/rendition';
 import type { ReaderSettings } from '../../types';
 
 // epub.js themes are plain CSS injected into each chapter's iframe. These
-// three intentionally do NOT reuse the app-chrome tokens in
+// two intentionally do NOT reuse the app-chrome tokens in
 // styles/variables.css — reading-content theme (section 32) is a
 // user-chosen preference independent of the surrounding app/OS theme, and
-// "sepia" in particular has no app-chrome equivalent.
+// neither has an app-chrome equivalent.
 
 // Book CSS routinely pins body text to an absolute size (`p { font-size:
 // 11pt }`), which beats anything inherited from <body> and made the font-size
@@ -51,12 +51,11 @@ export const READING_THEMES = {
     texture: PAPER_TEXTURE,
     extra: { hyphens: 'auto', '-webkit-hyphens': 'auto', 'text-rendering': 'optimizeLegibility' },
   },
-  sepia: { background: '#f4ecd8', color: '#5b4636' },
   // For OLED screens: true black, so those pixels are simply off. The ink
   // is a soft grey, not white, because white on pure black glows and
   // smears on OLED and tires the eyes.
   dark: { background: '#000000', color: '#d4d4d4' },
-} as Record<'paper' | 'sepia' | 'dark', { background: string; color: string; texture?: string; extra?: Record<string, string> }>;
+} as Record<'paper' | 'dark', { background: string; color: string; texture?: string; extra?: Record<string, string> }>;
 
 function rulesFor(theme: (typeof READING_THEMES)['paper']) {
   const body: Record<string, string> = { background: theme.background, color: theme.color, ...theme.extra };
@@ -75,7 +74,6 @@ function rulesFor(theme: (typeof READING_THEMES)['paper']) {
 
 const THEME_RULES = {
   paper: rulesFor(READING_THEMES.paper),
-  sepia: rulesFor(READING_THEMES.sepia),
   dark: rulesFor(READING_THEMES.dark),
 };
 
@@ -89,7 +87,6 @@ export const FONT_STACKS: Record<string, string> = {
 // rendition — nothing here is process-global state.
 export function registerThemes(rendition: Rendition): void {
   rendition.themes.register('paper', THEME_RULES.paper);
-  rendition.themes.register('sepia', THEME_RULES.sepia);
   rendition.themes.register('dark', THEME_RULES.dark);
 }
 

@@ -25,10 +25,6 @@
   box-shadow: inset 0 0 110px rgba(0, 0, 0, 0.45);
 }
 
-.wrap[data-theme='sepia'] {
-  --epub-paper: #f4ecd8;
-}
-
 .wrap[data-theme='dark'] {
   --epub-paper: #000000;
 }
@@ -47,14 +43,6 @@
 
 .wrap[data-theme='paper'] .progressTrack {
   background: rgba(216, 204, 178, 0.14);
-}
-
-.wrap[data-theme='sepia'] .progressLabel {
-  color: #8a8178;
-}
-
-.wrap[data-theme='sepia'] .progressTrack {
-  background: rgba(0, 0, 0, 0.1);
 }
 
 .viewport {

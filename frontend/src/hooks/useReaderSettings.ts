@@ -16,8 +16,9 @@ const DEFAULT_READER_SETTINGS: ReaderSettings = {
 
 function load(): ReaderSettings {
   const saved = readJSON<Partial<ReaderSettings>>(STORAGE_KEY) ?? {};
-  // 'light' was replaced by 'paper'; anyone who had it gets the new one.
-  if ((saved.theme as string | undefined) === 'light') saved.theme = 'paper';
+  // Light and Sepia were replaced by Paper; anyone who had one gets it.
+  const theme = saved.theme as string | undefined;
+  if (theme === 'light' || theme === 'sepia') saved.theme = 'paper';
   return { ...DEFAULT_READER_SETTINGS, ...saved };
 }
 
