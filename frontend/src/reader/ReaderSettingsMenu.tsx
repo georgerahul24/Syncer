@@ -177,9 +177,20 @@ export default function ReaderSettingsMenu({
       <div className={styles.group}>
         <div className={styles.label}>Layout</div>
         <div className={styles.segmented}>
-          <button type="button" className={settings.mode === 'continuous' ? styles.segmentedActive : ''} onClick={() => onChange({ mode: 'continuous' })}>
+          {/* Smooth is EPUB only. Elsewhere a saved 'smooth' just reads as
+              Scroll, which is what those readers do with it. */}
+          <button
+            type="button"
+            className={settings.mode === 'continuous' || (format !== 'epub' && settings.mode === 'smooth') ? styles.segmentedActive : ''}
+            onClick={() => onChange({ mode: 'continuous' })}
+          >
             Scroll
           </button>
+          {format === 'epub' && (
+            <button type="button" className={settings.mode === 'smooth' ? styles.segmentedActive : ''} onClick={() => onChange({ mode: 'smooth' })}>
+              Smooth
+            </button>
+          )}
           <button type="button" className={settings.mode === 'paginated' ? styles.segmentedActive : ''} onClick={() => onChange({ mode: 'paginated' })}>
             Pages
           </button>

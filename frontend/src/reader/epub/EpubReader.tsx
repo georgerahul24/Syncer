@@ -17,6 +17,7 @@ import { runWhenIdle } from '../../utils/idle';
 import { useDismissOnOutside } from '../../hooks/useDismissOnOutside';
 import { isTypingTarget, pageKeyDirection, swipeDirection } from '../input';
 import { sanitizeChapter } from './sanitize';
+import SmoothViewManager from './smoothManager';
 import styles from './EpubReader.module.css';
 
 interface PendingSelection {
@@ -256,8 +257,10 @@ export default function EpubReader({
     const rendition = epubBook.renderTo(containerRef.current, {
       width: '100%',
       height: '100%',
-      flow: settings.mode === 'paginated' ? 'paginated' : 'scrolled-doc',
-      // Always the default manager, which renders exactly ONE section at a
+      flow: settings.mode === 'paginated' ? 'paginated' : settings.mode === 'smooth' ? 'scrolled' : 'scrolled-doc',
+      // Smooth mode stacks every chapter into one endless scroll, with our
+      // own manager (smoothManager.ts) that fixes the problems described
+      // next. Scroll and Pages keep the default manager, which renders exactly ONE section at a
       // time and never touches scroll position. epub.js's 'continuous'
       // manager is the one that stitches sections into a single endless
       // scroll, and it was used here for that reason — but it keeps the
@@ -271,7 +274,7 @@ export default function EpubReader({
       // the reader stops responding to anything at all. Chaining sections
       // ourselves (see crossChapter below) costs a visible chapter break
       // but is deterministic and cannot fight the scroller.
-      manager: 'default',
+      manager: settings.mode === 'smooth' ? SmoothViewManager : 'default',
       // Not because books may run scripts (they may not, see sanitize.ts,
       // which strips them and blocks them with a CSP). WebKit, which the
       // macOS app runs on, silently drops every event listener inside a
@@ -614,7 +617,7 @@ export default function EpubReader({
     }
 
     function onWheel(e: WheelEvent) {
-      if (settings.mode === 'paginated' || e.ctrlKey || e.deltaY === 0 || crossingRef.current) return;
+      if (settings.mode !== 'continuous' || e.ctrlKey || e.deltaY === 0 || crossingRef.current) return;
       const el = scrollerEl();
       if (!el) return;
       const now = performance.now();
@@ -718,7 +721,8 @@ export default function EpubReader({
       };
 
       const onTouchStart = (e: TouchEvent) => {
-        if (settings.mode === 'paginated') return;
+        // Only Scroll mode has chapter edges to pull past.
+        if (settings.mode !== 'continuous') return;
         // Only a drag that *starts* with the chapter already resting at an
         // edge can become a pull — a fling that coasts into the edge and a
         // finger that keeps going never does.
@@ -788,6 +792,8 @@ export default function EpubReader({
       doc.addEventListener('keydown', wake);
       doc.addEventListener('touchstart', wake);
 
+      // Smooth mode is plain native scrolling from start to end.
+      if (settings.mode === 'smooth') return;
       if (settings.mode === 'paginated') {
         // The page lives in an iframe, so the wheel lands in there and never
         // reaches the outer listener below.
@@ -1052,7 +1058,7 @@ export default function EpubReader({
   }
 
   return (
-    <div className={styles.wrap}>
+    <div className={styles.wrap} data-theme={settings.theme}>
       <div className={styles.viewport}>
         {/* Inset rather than padding: this element is what epub.js attaches to
             and measures with getBoundingClientRect(), which reports the border
@@ -1060,7 +1066,7 @@ export default function EpubReader({
             on laying the book out at full width. */}
         <div
           ref={containerRef}
-          className={`${styles.container} ${settings.mode === 'continuous' ? styles.containerScrolled : ''}`}
+          className={`${styles.container} ${settings.mode !== 'paginated' ? styles.containerScrolled : ''}`}
           style={{ top: pad.top, right: pad.right, bottom: pad.bottom, left: pad.left }}
         />
         {!ready && <div className={styles.centered}>Opening book…</div>}

@@ -122,7 +122,9 @@ export interface ReaderSettings {
   lineHeight: number; // unitless multiplier, epub only
   padding: ReaderPadding; // px per direction, both formats — user-controlled reading comfort spacing
   pdfZoom: number | 'fit-width' | 'fit-page';
-  mode: 'continuous' | 'paginated';
+  // 'continuous' is the Scroll mode (one chapter at a time); 'smooth' is
+  // one endless scroll through the whole book (EPUB only).
+  mode: 'continuous' | 'paginated' | 'smooth';
 }
 
 export interface OverviewStats {

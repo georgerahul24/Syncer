@@ -212,7 +212,7 @@ export default function PdfReader({
   // gets a second chance to actually create the observer, leaving every
   // page permanently inactive (no canvas ever renders).
   useEffect(() => {
-    if (settings.mode !== 'continuous' || !ready || !scrollAreaRef.current) return;
+    if (settings.mode === 'paginated' || !ready || !scrollAreaRef.current) return;
     const observer = new IntersectionObserver(
       (entries) => {
         setActivePages((prev) => {
@@ -247,7 +247,7 @@ export default function PdfReader({
   // whichever pages the observer currently reports as active — never a
   // full scan of the whole document.
   useEffect(() => {
-    if (settings.mode !== 'continuous') return;
+    if (settings.mode === 'paginated') return;
     const scrollArea = scrollAreaRef.current;
     if (!scrollArea) return;
     let ticking = false;
@@ -475,7 +475,7 @@ export default function PdfReader({
     <div ref={wrapRef} className={styles.wrap} data-theme={settings.theme} onTouchStart={onTouchStart} onTouchEnd={onTouchEnd}>
       {!ready && <div className={styles.centered}>Opening book…</div>}
 
-      {ready && settings.mode === 'continuous' && (
+      {ready && settings.mode !== 'paginated' && (
         <div
           ref={scrollAreaRef}
           className={styles.scrollArea}

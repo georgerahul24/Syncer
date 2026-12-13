@@ -19,8 +19,8 @@
 }
 
 .wrap[data-theme='dark'] {
-  --txt-chrome-bg: #18181a;
-  color: #e8e8ea;
+  --txt-chrome-bg: #111111;
+  color: #e6e6e6;
 }
 
 .centered {

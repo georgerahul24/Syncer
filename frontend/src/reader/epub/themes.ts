@@ -31,7 +31,9 @@ function rulesFor(body: Record<string, string>) {
 const THEME_RULES = {
   light: rulesFor({ background: '#ffffff', color: '#1c1c1e' }),
   sepia: rulesFor({ background: '#f4ecd8', color: '#5b4636' }),
-  dark: rulesFor({ background: '#18181a', color: '#e8e8ea' }),
+  // Neutral, not tinted: the old #18181a had a little more blue than red
+  // or green, and next to the warm app chrome it read as navy, not black.
+  dark: rulesFor({ background: '#111111', color: '#e6e6e6' }),
 };
 
 const FONT_STACKS: Record<string, string> = {
