@@ -1,0 +1,58 @@
+.scroller {
+  position: absolute;
+  inset: 0;
+  overflow-y: auto;
+  overflow-x: hidden;
+  -webkit-overflow-scrolling: touch;
+  overscroll-behavior-y: contain;
+  /* FlowReader keeps the page still itself (keepStill); the browser's own
+     anchoring on top of that would correct every change twice. */
+  overflow-anchor: none;
+  outline: none;
+}
+
+.content {
+  position: relative;
+  min-height: 100%;
+  overflow-wrap: break-word;
+}
+
+/* Book content sits in the app's page, so undo what the app's global
+   styles (styles/global.css) set for its own elements, back to what a
+   chapter would get on a page of its own. The book's stylesheets come
+   later in the document and win over these at equal weight. */
+.content :global(.flow-chapter) {
+  display: block;
+  position: relative;
+  /* Makes the chapter the box that position: fixed/absolute inside it
+     answers to, so book content can never cover the app's controls. */
+  contain: layout;
+  margin: 0;
+  padding: 0;
+}
+
+/* Breathing room where one chapter ends and the next begins. Empty
+   chapters (not loaded yet) take no space at all. */
+.content :global(.flow-chapter:not(:empty) ~ .flow-chapter:not(:empty)) {
+  padding-top: 3em;
+}
+
+.content :global(img) {
+  display: inline;
+  max-width: 100%;
+  height: auto;
+  max-height: var(--flow-page-h);
+  object-fit: contain;
+}
+
+/* Cover pages are often one <svg width="100%" height="100%">, sized for a
+   screen-sized page. In a scroll that means one screen at most. */
+.content :global(svg) {
+  max-width: 100%;
+  height: auto;
+  max-height: var(--flow-page-h);
+}
+
+.content :global(a) {
+  color: inherit;
+}

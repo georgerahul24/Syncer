@@ -19,7 +19,7 @@ import type { ReaderSettings } from '../../types';
 // smaller footnotes or captions come out at body size. That's the right trade
 // for a reader-controlled size: a control that always works beats one that
 // preserves incidental typography and silently does nothing half the time.
-const TEXT_ELEMENTS = 'p, li, dd, dt, td, th, blockquote, div, span, section, article, figcaption';
+export const TEXT_ELEMENTS = 'p, li, dd, dt, td, th, blockquote, div, span, section, article, figcaption';
 
 function rulesFor(body: Record<string, string>) {
   return {
@@ -28,15 +28,23 @@ function rulesFor(body: Record<string, string>) {
   };
 }
 
-const THEME_RULES = {
-  light: rulesFor({ background: '#ffffff', color: '#1c1c1e' }),
-  sepia: rulesFor({ background: '#f4ecd8', color: '#5b4636' }),
+// Paper and ink for each reading theme. Shared with FlowReader, which
+// styles the book in the page instead of in epub.js's iframes.
+export const READING_THEMES = {
+  light: { background: '#ffffff', color: '#1c1c1e' },
+  sepia: { background: '#f4ecd8', color: '#5b4636' },
   // Neutral, not tinted: the old #18181a had a little more blue than red
   // or green, and next to the warm app chrome it read as navy, not black.
-  dark: rulesFor({ background: '#111111', color: '#e6e6e6' }),
+  dark: { background: '#111111', color: '#e6e6e6' },
 };
 
-const FONT_STACKS: Record<string, string> = {
+const THEME_RULES = {
+  light: rulesFor(READING_THEMES.light),
+  sepia: rulesFor(READING_THEMES.sepia),
+  dark: rulesFor(READING_THEMES.dark),
+};
+
+export const FONT_STACKS: Record<string, string> = {
   georgia: 'Georgia, "Iowan Old Style", "Palatino Linotype", serif',
   system: '-apple-system, BlinkMacSystemFont, "SF Pro Text", "Segoe UI", Roboto, sans-serif',
 };

@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { useRouter } from '../router';
 import { useAuth } from '../hooks/useAuth';
 import { useReaderSettings } from '../hooks/useReaderSettings';
@@ -8,7 +8,7 @@ import { useFullscreen } from '../hooks/useFullscreen';
 import { useScreenWakeLock } from '../hooks/useScreenWakeLock';
 import { useAnnotations } from '../reader/annotations/useAnnotations';
 import { books as booksApi, ApiError } from '../services/api';
-import type { Book, TocItem } from '../types';
+import type { Book, ReadingPosition, TocItem } from '../types';
 import { cacheBookMeta, describeDownloadFailure, downloadBookForOffline, getCachedBookMeta, isBookOffline, removeBookOffline } from '../utils/offlineBooks';
 import { useBookSource } from '../reader/useBookSource';
 import { forgetPdfThumbnail } from '../reader/pdf/PdfCoverThumbnail';
@@ -19,6 +19,7 @@ import TocPanel from '../reader/TocPanel';
 import AnnotationPanel from '../reader/annotations/AnnotationPanel';
 import PdfReader from '../reader/pdf/PdfReader';
 import EpubReader from '../reader/epub/EpubReader';
+import FlowReader from '../reader/flow/FlowReader';
 import TextReader from '../reader/text/TextReader';
 import styles from './ReaderPage.module.css';
 
@@ -48,6 +49,42 @@ export default function ReaderPage({ bookId }: { bookId: string }) {
   const { isFullscreen, toggle: toggleFullscreen } = useFullscreen();
   const sync = useReaderSync(bookId, user?.syncEnabled ?? true, book?.syncEnabled ?? true);
   const { annotations, create, update: updateAnnotation, remove: removeAnnotation } = useAnnotations(bookId, sync.annotationEvent);
+
+  // Smooth mode is its own EPUB reader (FlowReader), separate from the one
+  // behind Scroll and Pages (EpubReader), so switching between them mounts a
+  // new reader. It should open where you were, not where the book opened, so
+  // the latest position (yours or another device's) is kept here and handed
+  // to it. Tagged with the revision it belongs to: once the server's
+  // position moves on, that one wins again.
+  const latestPositionRef = useRef<ReadingPosition | null>(null);
+  const baseRevision = sync.initialPosition?.revision ?? 0;
+  const publishLocalPosition = sync.publishLocalPosition;
+  const onLocalPositionChange = useCallback<typeof publishLocalPosition>(
+    (locationType, location, progress, opts) => {
+      latestPositionRef.current = {
+        locationType: locationType as ReadingPosition['locationType'],
+        location: location as ReadingPosition['location'],
+        progress,
+        revision: baseRevision,
+        updatedAt: new Date().toISOString(),
+      };
+      publishLocalPosition(locationType, location, progress, opts);
+    },
+    [publishLocalPosition, baseRevision]
+  );
+  useEffect(() => {
+    const r = sync.remoteUpdate;
+    if (!r) return;
+    latestPositionRef.current = {
+      locationType: r.locationType as ReadingPosition['locationType'],
+      location: r.location as ReadingPosition['location'],
+      progress: r.progress,
+      revision: baseRevision,
+      updatedAt: new Date().toISOString(),
+    };
+  }, [sync.remoteUpdate, baseRevision]);
+  const latest = latestPositionRef.current;
+  const readerInitialPosition = latest && latest.revision === baseRevision ? latest : sync.initialPosition;
   // Every book is read from a complete local copy, downloading it first if
   // needed — see reader/useBookSource.ts and utils/offlineBooks.ts. No reader
   // is mounted until that's done, so none of them ever deal with a partially
@@ -227,7 +264,8 @@ export default function ReaderPage({ bookId }: { bookId: string }) {
     );
   }
 
-  const ReaderComponent = book.format === 'pdf' ? PdfReader : book.format === 'epub' ? EpubReader : TextReader;
+  const ReaderComponent =
+    book.format === 'pdf' ? PdfReader : book.format === 'epub' ? (settings.mode === 'smooth' ? FlowReader : EpubReader) : TextReader;
 
   return (
     // These only KEEP the chrome alive (see useControlsVisibility) — they
@@ -267,10 +305,10 @@ export default function ReaderPage({ bookId }: { bookId: string }) {
           fileUrl={source.url}
           settings={settings}
           annotations={annotations}
-          initialPosition={sync.initialPosition}
+          initialPosition={readerInitialPosition}
           remoteUpdate={sync.remoteUpdate}
           notebookEvent={sync.notebookEvent}
-          onLocalPositionChange={sync.publishLocalPosition}
+          onLocalPositionChange={onLocalPositionChange}
           onCreateAnnotation={create}
           onOutlineLoaded={setToc}
           outlineTarget={outlineTarget}

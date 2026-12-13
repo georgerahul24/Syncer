@@ -1,23 +1,19 @@
 import { useEffect, useRef, useState } from 'react';
-import ePub from 'epubjs';
 import type Book from 'epubjs/types/book';
 import type Rendition from 'epubjs/types/rendition';
 import type Contents from 'epubjs/types/contents';
 import type { ReaderComponentProps } from '../types';
 import type { AnnotationColor, EpubAnnotationLocation, EpubLocation } from '../../types';
 import { registerThemes, applyTheme, applyTypography } from './themes';
-import { navItemsToToc } from './toc';
 import HighlightPopup, { COLOR_VAR } from '../HighlightPopup';
 import EpubSearchOverlay from './EpubSearchOverlay';
 import { useReadingSessionTracker } from '../analytics/useReadingSessionTracker';
 import { clampPadding, useViewportSize } from '../padding';
 import { createWheelPager, NEW_SWIPE_RATIO, wheelDeltaPx } from '../wheelPaging';
-import { readString, writeString } from '../../utils/storage';
 import { runWhenIdle } from '../../utils/idle';
 import { useDismissOnOutside } from '../../hooks/useDismissOnOutside';
 import { isTypingTarget, pageKeyDirection, swipeDirection } from '../input';
-import { sanitizeChapter } from './sanitize';
-import SmoothViewManager from './smoothManager';
+import { openEpub, locationsReady as hasLocations } from './openEpub';
 import styles from './EpubReader.module.css';
 
 interface PendingSelection {
@@ -179,67 +175,16 @@ export default function EpubReader({
     highlightsRef.current = new Set();
     currentCfiRef.current = null;
 
-    // `openAs: 'epub'` is required even though this is a local blob: URL —
-    // arguably more so. epub.js's input-type detection (Book#determineType)
-    // looks at the URL's file extension to decide between unzipping a packed
-    // archive and treating the URL as an already-exploded directory of
-    // files, and a blob: URL has no extension at all. Without it, epub.js
-    // silently picks "directory" and GETs paths like META-INF/container.xml
-    // relative to the blob URL — all of which fail — and the book never
-    // finishes opening, since that isn't a rejection epub.js surfaces.
-    const epubBook = ePub(fileUrl, { openAs: 'epub' } as any); // eslint-disable-line @typescript-eslint/no-explicit-any
-    // Strip the book's own scripts before any chapter reaches its iframe.
-    // Registered right away: sections share the spine's hooks object, and
-    // the first chapter loads as soon as the rendition displays.
-    epubBook.spine.hooks.content.register((doc: Document) => sanitizeChapter(doc));
+    const { epubBook, close } = openEpub(book.id, fileUrl, {
+      onOutline: (toc) => !cancelled && onOutlineLoaded(toc),
+      onError: (message) => !cancelled && onError(message),
+    });
     epubBookRef.current = epubBook;
     setBookForSearch(epubBook);
 
-    epubBook.loaded.navigation
-      .then((nav) => {
-        if (!cancelled) onOutlineLoaded(navItemsToToc(nav.toc));
-      })
-      .catch(() => {});
-
-    // Book-wide locations give an exact % but generating them walks the
-    // entire book's text on the main thread — on a long book that is seconds
-    // of work, and it used to land exactly while the reader was starting to
-    // scroll, as stutter. So it runs once per book per device: the result is
-    // saved and every later open just loads it. The first open defers the
-    // walk until the reader has been idle for a moment, and the 'relocated'
-    // handler below estimates progress until it's done.
-    const locationsKey = `syncer:epub-locations:${book.id}`;
-    let generateTimer: ReturnType<typeof setTimeout> | undefined;
-    epubBook.ready
-      .then(() => {
-        if (cancelled) return;
-        const saved = readString(locationsKey);
-        if (saved) {
-          epubBook.locations.load(saved);
-          return;
-        }
-        generateTimer = setTimeout(() => {
-          const run = () => {
-            if (cancelled) return;
-            epubBook.locations
-              .generate(1600)
-              // If the quota is full it's just regenerated next time.
-              .then(() => writeString(locationsKey, epubBook.locations.save()))
-              .catch(() => {});
-          };
-          runWhenIdle(run, 5000);
-        }, 3000);
-      })
-      .catch(() => {});
-
-    epubBook.opened.catch(() => {
-      if (!cancelled) onError('This EPUB could not be opened. It may be corrupted or invalid.');
-    });
-
     return () => {
       cancelled = true;
-      clearTimeout(generateTimer);
-      epubBook.destroy();
+      close();
       epubBookRef.current = null;
     };
   }, [book.id, fileUrl]);
@@ -257,10 +202,8 @@ export default function EpubReader({
     const rendition = epubBook.renderTo(containerRef.current, {
       width: '100%',
       height: '100%',
-      flow: settings.mode === 'paginated' ? 'paginated' : settings.mode === 'smooth' ? 'scrolled' : 'scrolled-doc',
-      // Smooth mode stacks every chapter into one endless scroll, with our
-      // own manager (smoothManager.ts) that fixes the problems described
-      // next. Scroll and Pages keep the default manager, which renders exactly ONE section at a
+      flow: settings.mode === 'paginated' ? 'paginated' : 'scrolled-doc',
+      // Always the default manager, which renders exactly ONE section at a
       // time and never touches scroll position. epub.js's 'continuous'
       // manager is the one that stitches sections into a single endless
       // scroll, and it was used here for that reason — but it keeps the
@@ -273,8 +216,10 @@ export default function EpubReader({
       // the DOM outright ("removeChild: node is not a child"), after which
       // the reader stops responding to anything at all. Chaining sections
       // ourselves (see crossChapter below) costs a visible chapter break
-      // but is deterministic and cannot fight the scroller.
-      manager: settings.mode === 'smooth' ? SmoothViewManager : 'default',
+      // but is deterministic and cannot fight the scroller. Smooth mode, the
+      // break-free scroll, is a separate reader (../flow/FlowReader.tsx)
+      // that shows the book without epub.js's rendering at all.
+      manager: 'default',
       // Not because books may run scripts (they may not, see sanitize.ts,
       // which strips them and blocks them with a CSP). WebKit, which the
       // macOS app runs on, silently drops every event listener inside a
@@ -306,9 +251,7 @@ export default function EpubReader({
           // every relocate in between, which pinned this progress bar at
           // 0% for every page turn on a long book — looking "stuck" — for
           // as long as generation was still running.
-          // `.total` isn't in epub.js's bundled Locations type.
-          const locationsReady = ((epubBook.locations as any)?.total ?? 0) > 0; // eslint-disable-line @typescript-eslint/no-explicit-any
-          if (locationsReady) {
+          if (hasLocations(epubBook)) {
             // Book-wide locations are ready — exact percentage.
             pct = epubBook.locations.percentageFromCfi(cfi);
           } else {
@@ -792,8 +735,6 @@ export default function EpubReader({
       doc.addEventListener('keydown', wake);
       doc.addEventListener('touchstart', wake);
 
-      // Smooth mode is plain native scrolling from start to end.
-      if (settings.mode === 'smooth') return;
       if (settings.mode === 'paginated') {
         // The page lives in an iframe, so the wheel lands in there and never
         // reaches the outer listener below.
