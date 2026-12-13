@@ -40,17 +40,19 @@ export default function OrganizeBookDialog({
   }
 
   const seriesSourceText =
-    book.seriesSource === 'wikidata'
-      ? 'Found on Wikidata.'
+    book.seriesSource === 'goodreads'
+      ? 'Found on Goodreads.'
+      : book.seriesSource === 'wikidata'
+        ? 'Found on Wikidata.'
       : book.seriesSource === 'openlibrary'
         ? 'Found on Open Library.'
-        : book.seriesSource === 'epub'
-          ? 'From the book file.'
-          : book.seriesSource === 'manual'
-            ? 'Set by you.'
-            : book.seriesSource === 'none'
-              ? 'No series found online.'
-              : 'Looking it up…';
+          : book.seriesSource === 'epub'
+            ? 'From the book file.'
+            : book.seriesSource === 'manual'
+              ? 'Set by you.'
+              : book.seriesSource === 'none'
+                ? 'No series found online.'
+                : 'Looking it up…';
 
   function submitTag() {
     const name = tagDraft.trim();

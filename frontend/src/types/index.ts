@@ -32,7 +32,7 @@ export interface Book {
   /** Series name and number, detected automatically (see backend books/series.ts) or set by hand. */
   series: string | null;
   seriesIndex: number | null;
-  seriesSource: 'epub' | 'wikidata' | 'openlibrary' | 'manual' | 'none' | null;
+  seriesSource: 'epub' | 'goodreads' | 'wikidata' | 'openlibrary' | 'manual' | 'none' | null;
   tags: Tag[];
   createdAt: string;
   updatedAt: string;

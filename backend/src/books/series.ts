@@ -10,12 +10,14 @@ import { extractEpubSeries } from './epubMetadata.js';
  *
  * In order of trust:
  *   1. The EPUB's own metadata (Calibre and EPUB 3 both have a field for it).
- *   2. Wikidata: "part of the series" with a series ordinal. Precise, and
- *      covers most well-known series.
- *   3. Open Library: edition records carry a free-text series line such as
+ *   2. Goodreads. Its official API closed in 2020, but the search box's own
+ *      suggestion lookup is public and returns titles such as
+ *      "Killer Spirit (The Squad, #2)". By far the best coverage, newer and
+ *      YA series included, and one consistent spelling per series.
+ *   3. Wikidata: "part of the series" with a series ordinal.
+ *   4. Open Library: edition records carry a free-text series line such as
  *      "Throne of Glass, Book 7".
- * (Goodreads closed its API in 2020, and Google Books has no series field
- * in its public API.)
+ * (Google Books has no series field in its public API.)
  *
  * Lookups run one book at a time in the background, about one a second, so
  * a big import never floods either service. A book is looked up once; a
@@ -83,6 +85,25 @@ function titleMatches(title: string, label: string, authorOk: boolean): boolean 
 function parseIndex(v: unknown): number | null {
   const n = parseFloat(String(v ?? ''));
   return Number.isFinite(n) && n > 0 && n < 1000 ? n : null;
+}
+
+// --- Goodreads --------------------------------------------------------------
+
+// "Killer Spirit (The Squad, #2)", "Words of Radiance (The Stormlight
+// Archive, #2)", "Heir of Fire (Throne of Glass, #3)".
+const GOODREADS_TITLE = /^(.*\S)\s+\(([^()#]+?),?\s*#(\d+(?:\.\d+)?)(?:-\d+)?\)$/;
+
+export async function lookupGoodreads(title: string, author: string | null): Promise<SeriesInfo | null> {
+  const q = new URLSearchParams({ format: 'json', q: author ? `${title} ${author.split(',')[0]}` : title });
+  const results = await getJson(`https://www.goodreads.com/book/auto_complete?${q}`);
+  for (const r of Array.isArray(results) ? results : []) {
+    const m = String(r?.title ?? '').match(GOODREADS_TITLE);
+    if (!m) continue;
+    const authorOk = authorMatches(author, r?.author?.name ? [r.author.name] : []);
+    if (!authorOk || !titleMatches(title, m[1], authorOk)) continue;
+    return { name: m[2].trim(), index: parseIndex(m[3]) };
+  }
+  return null;
 }
 
 // --- Wikidata ---------------------------------------------------------------
@@ -174,7 +195,7 @@ export async function lookupOpenLibrary(title: string, author: string | null): P
 
 // --- Putting it together ----------------------------------------------------
 
-type Found = SeriesInfo & { source: 'epub' | 'wikidata' | 'openlibrary' };
+type Found = SeriesInfo & { source: 'epub' | 'goodreads' | 'wikidata' | 'openlibrary' };
 
 export async function findSeries(book: BookRow): Promise<Found | null> {
   let embedded: SeriesInfo | null = null;
@@ -214,6 +235,7 @@ async function askServices(bookTitle: string, author: string | null): Promise<Fo
   // asked, in case that one has the number.
   let partial: Found | null = null;
   for (const [source, lookup] of [
+    ['goodreads', lookupGoodreads],
     ['wikidata', lookupWikidata],
     ['openlibrary', lookupOpenLibrary],
   ] as const) {
@@ -287,8 +309,19 @@ export function queueSeriesLookup(bookId: string, { front = true } = {}) {
   void drain();
 }
 
-/** At startup: every book that hasn't been looked up yet. */
+// When the lookup gets better (a new source), books it previously found
+// nothing for, or no number for, are worth one more try. Bump this then.
+const LOOKUP_REVISED_AT = '2026-12-13T18:00:00.000Z';
+
+/** At startup: every book not looked up yet, or worth looking up again. */
 export function backfillSeries() {
-  const rows = db.prepare(`SELECT id FROM books WHERE seriesCheckedAt IS NULL ORDER BY createdAt DESC`).all() as Array<{ id: string }>;
+  const rows = db
+    .prepare(
+      `SELECT id FROM books
+       WHERE seriesCheckedAt IS NULL
+          OR (seriesSource != 'manual' AND (series IS NULL OR seriesIndex IS NULL) AND seriesCheckedAt < ?)
+       ORDER BY createdAt DESC`
+    )
+    .all(LOOKUP_REVISED_AT) as Array<{ id: string }>;
   for (const r of rows) queueSeriesLookup(r.id, { front: false });
 }
