@@ -21,17 +21,16 @@ import type { ReaderSettings } from '../../types';
 // preserves incidental typography and silently does nothing half the time.
 export const TEXT_ELEMENTS = 'p, li, dd, dt, td, th, blockquote, div, span, section, article, figcaption';
 
-// The grain of a dark paper stock: fine pale speckle plus faint, larger
-// blotches where the fibres sit thicker, warm-toned and at very low opacity. Drawn
-// once by the browser from this SVG and tiled; stitchTiles keeps the seams
-// invisible. No image file to load, so it works offline too.
+// The grain of good paper, the way book apps do it: one layer of very fine,
+// neutral speckle, so faint it reads as a surface rather than a pattern.
+// No blotches or colour cast. Drawn once by the browser from this SVG and
+// tiled; stitchTiles keeps the seams invisible. No image file to load, so
+// it works offline too.
 const PAPER_SVG =
-  "<svg xmlns='http://www.w3.org/2000/svg' width='420' height='420'>" +
-  "<filter id='m'><feTurbulence type='fractalNoise' baseFrequency='0.012' numOctaves='3' seed='4' stitchTiles='stitch'/>" +
-  "<feColorMatrix values='0 0 0 0 0.62 0 0 0 0 0.52 0 0 0 0 0.36 0 0 0 0.07 0'/></filter>" +
-  "<filter id='g'><feTurbulence type='fractalNoise' baseFrequency='0.85' numOctaves='2' seed='9' stitchTiles='stitch'/>" +
-  "<feColorMatrix values='0 0 0 0 0.85 0 0 0 0 0.78 0 0 0 0 0.64 0 0 0 0.06 0'/></filter>" +
-  "<rect width='100%' height='100%' filter='url(#m)'/><rect width='100%' height='100%' filter='url(#g)'/></svg>";
+  "<svg xmlns='http://www.w3.org/2000/svg' width='180' height='180'>" +
+  "<filter id='g'><feTurbulence type='fractalNoise' baseFrequency='1.15' numOctaves='1' seed='3' stitchTiles='stitch'/>" +
+  "<feColorMatrix values='0 0 0 0 1 0 0 0 0 1 0 0 0 0 1 0 0 0 0.055 0'/></filter>" +
+  "<rect width='100%' height='100%' filter='url(#g)'/></svg>";
 export const PAPER_TEXTURE = `url("data:image/svg+xml,${encodeURIComponent(PAPER_SVG)}")`;
 
 // The app's own stylesheets (the margins around the book, the text and PDF
@@ -41,13 +40,13 @@ if (typeof document !== 'undefined') document.documentElement.style.setProperty(
 // Paper and ink for each reading theme. Shared with FlowReader, which
 // styles the book in the page instead of in epub.js's iframes.
 export const READING_THEMES = {
-  // A book printed on dark paper: warm charcoal stock with grain, and
-  // parchment-coloured ink instead of screen white. Softer than Dark, which
-  // is for OLED. Hyphenation evens out justified lines the way typesetting
-  // does.
+  // Dark paper: a near-neutral charcoal with only a breath of warmth and a
+  // fine grain, and soft off-white ink. Gentler than Dark, which is pure
+  // black for OLED. Hyphenation evens out justified lines the way
+  // typesetting does.
   paper: {
-    background: '#1c1915',
-    color: '#d8ccb2',
+    background: '#161615',
+    color: '#dedad2',
     texture: PAPER_TEXTURE,
     extra: { hyphens: 'auto', '-webkit-hyphens': 'auto', 'text-rendering': 'optimizeLegibility' },
   },

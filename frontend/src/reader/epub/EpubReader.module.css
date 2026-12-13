@@ -10,19 +10,8 @@
    it, the blank space under a short chapter and the gap while a chapter
    loads are all one colour instead of showing the app's own background. */
 .wrap[data-theme='paper'] {
-  --epub-paper: #1c1915;
+  --epub-paper: #161615;
   background-image: var(--paper-texture);
-}
-
-/* The page darkening toward its edges, like a book read under a lamp. Over
-   the margins, never strong enough to dim the text. */
-.wrap[data-theme='paper'] .viewport::after {
-  content: '';
-  position: absolute;
-  inset: 0;
-  pointer-events: none;
-  z-index: 5;
-  box-shadow: inset 0 0 110px rgba(0, 0, 0, 0.45);
 }
 
 .wrap[data-theme='dark'] {
@@ -38,11 +27,11 @@
 }
 
 .wrap[data-theme='paper'] .progressLabel {
-  color: #7d735f;
+  color: #74716b;
 }
 
 .wrap[data-theme='paper'] .progressTrack {
-  background: rgba(216, 204, 178, 0.14);
+  background: rgba(222, 218, 210, 0.12);
 }
 
 .viewport {

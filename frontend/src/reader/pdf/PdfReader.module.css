@@ -7,7 +7,7 @@
 }
 
 .wrap[data-theme='paper'] {
-  --pdf-chrome-bg: #16130f;
+  --pdf-chrome-bg: #121211;
   background-image: var(--paper-texture);
 }
 
@@ -150,7 +150,7 @@
 
 .wrap[data-theme='paper'] .progressTrack,
 .wrap[data-theme='paper'] .progressLabel {
-  color: #8a806b;
+  color: #85827b;
 }
 
 .progressFill {

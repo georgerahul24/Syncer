@@ -113,8 +113,8 @@
 }
 
 .group:first-child .segmented button:nth-child(1) {
-  background: #1c1915 var(--paper-texture) !important;
-  color: #d8ccb2 !important;
+  background: #161615 var(--paper-texture) !important;
+  color: #dedad2 !important;
   box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.08);
 }
 

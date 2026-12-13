@@ -9,9 +9,9 @@
 /* For plain text the wrapper IS the page, so each reading theme sets the
    same paper and ink as reader/themes.ts does for EPUB. */
 .wrap[data-theme='paper'] {
-  --txt-chrome-bg: #1c1915;
+  --txt-chrome-bg: #161615;
   background-image: var(--paper-texture);
-  color: #d8ccb2;
+  color: #dedad2;
   hyphens: auto;
 }
 
