@@ -35,7 +35,11 @@ export function compareBooks(a: Book, b: Book): number {
   return collator.compare(a.title, b.title);
 }
 
-/** Series with at least `min` books, each in reading order, series A to Z. */
+/**
+ * Series with at least `min` books, each in reading order. The series you
+ * read most recently comes first, so the one you're in the middle of is
+ * always at the top. Series you haven't started follow, A to Z.
+ */
 export function groupBySeries(books: Book[], min = 2): Array<{ name: string; books: Book[] }> {
   const groups = new Map<string, { name: string; books: Book[] }>();
   for (const b of books) {
@@ -46,6 +50,14 @@ export function groupBySeries(books: Book[], min = 2): Array<{ name: string; boo
   }
   return [...groups.values()]
     .filter((g) => g.books.length >= min)
-    .map((g) => ({ ...g, books: g.books.sort(compareBooks) }))
-    .sort((a, b) => collator.compare(a.name, b.name));
+    .map((g) => ({
+      ...g,
+      books: g.books.sort(compareBooks),
+      lastRead: g.books.reduce((latest, b) => {
+        const t = b.progress?.updatedAt ?? '';
+        return t > latest ? t : latest;
+      }, ''),
+    }))
+    .sort((a, b) => (a.lastRead !== b.lastRead ? (a.lastRead > b.lastRead ? -1 : 1) : collator.compare(a.name, b.name)))
+    .map(({ name, books }) => ({ name, books }));
 }
