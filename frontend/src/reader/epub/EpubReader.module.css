@@ -9,8 +9,20 @@
 /* The same paper as the chapter itself (themes.ts), so the margins around
    it, the blank space under a short chapter and the gap while a chapter
    loads are all one colour instead of showing the app's own background. */
-.wrap[data-theme='light'] {
-  --epub-paper: #ffffff;
+.wrap[data-theme='paper'] {
+  --epub-paper: #1c1915;
+  background-image: var(--paper-texture);
+}
+
+/* The page darkening toward its edges, like a book read under a lamp. Over
+   the margins, never strong enough to dim the text. */
+.wrap[data-theme='paper'] .viewport::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  z-index: 5;
+  box-shadow: inset 0 0 110px rgba(0, 0, 0, 0.45);
 }
 
 .wrap[data-theme='sepia'] {
@@ -18,23 +30,29 @@
 }
 
 .wrap[data-theme='dark'] {
-  --epub-paper: #111111;
+  --epub-paper: #000000;
 }
 
 .wrap[data-theme='dark'] .progressLabel {
-  color: #8a8a8a;
+  color: #6e6e6e;
 }
 
 .wrap[data-theme='dark'] .progressTrack {
-  background: rgba(255, 255, 255, 0.14);
+  background: rgba(255, 255, 255, 0.12);
 }
 
-.wrap[data-theme='light'] .progressLabel,
+.wrap[data-theme='paper'] .progressLabel {
+  color: #7d735f;
+}
+
+.wrap[data-theme='paper'] .progressTrack {
+  background: rgba(216, 204, 178, 0.14);
+}
+
 .wrap[data-theme='sepia'] .progressLabel {
   color: #8a8178;
 }
 
-.wrap[data-theme='light'] .progressTrack,
 .wrap[data-theme='sepia'] .progressTrack {
   background: rgba(0, 0, 0, 0.1);
 }

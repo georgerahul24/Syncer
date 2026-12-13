@@ -549,11 +549,18 @@ export default function FlowReader({
   // the same weight as the other readers give theirs (themes.ts): the
   // chapter, which stands in for the book's <body>, gets font, size and
   // line height outright, and body text inherits the size.
-  const paper = READING_THEMES[settings.theme] ?? READING_THEMES.light;
+  const paper = READING_THEMES[settings.theme] ?? READING_THEMES.paper;
+  // The paper's grain goes on the content so it scrolls with the text, like
+  // a real page, instead of staying put behind it.
+  const paperExtras =
+    (paper.texture ? `background-image: ${paper.texture}; background-repeat: repeat;` : '') +
+    Object.entries(paper.extra ?? {})
+      .map(([k, v]) => `${k}: ${v};`)
+      .join(' ');
   const font = FONT_STACKS[settings.fontFamily] ?? FONT_STACKS.georgia;
   const scope = `.${styles.content}`;
   const readerCss = `
-${scope} { color: ${paper.color}; font-family: ${font}; font-size: ${settings.fontSize}px; line-height: ${settings.lineHeight}; }
+${scope} { color: ${paper.color}; font-family: ${font}; font-size: ${settings.fontSize}px; line-height: ${settings.lineHeight}; ${paperExtras} }
 ${scope} .flow-chapter { font-family: ${font} !important; font-size: ${settings.fontSize}px !important; line-height: ${settings.lineHeight} !important; color: ${paper.color} !important; background: transparent !important; }
 ${scope} .flow-chapter :is(${TEXT_ELEMENTS}) { font-size: inherit !important; }
 ${COLORS.map((c) => `::highlight(flow-${c}) { background-color: color-mix(in srgb, ${COLOR_VAR[c]} 40%, transparent); }`).join('\n')}
@@ -561,7 +568,8 @@ ${COLORS.map((c) => `::highlight(flow-${c}) { background-color: color-mix(in srg
   const pageHeight = Math.max(200, viewport.height - pad.top - pad.bottom);
 
   return (
-    <div className={epubStyles.wrap} data-theme={settings.theme}>
+    // No texture on the wrapper here: the content carries it (see above).
+    <div className={epubStyles.wrap} data-theme={settings.theme} style={{ backgroundImage: 'none' }}>
       <style>{readerCss}</style>
       <style ref={bookStyleRef} />
       <div className={epubStyles.viewport}>

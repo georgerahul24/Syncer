@@ -21,25 +21,60 @@ import type { ReaderSettings } from '../../types';
 // preserves incidental typography and silently does nothing half the time.
 export const TEXT_ELEMENTS = 'p, li, dd, dt, td, th, blockquote, div, span, section, article, figcaption';
 
-function rulesFor(body: Record<string, string>) {
-  return {
-    body,
-    [TEXT_ELEMENTS]: { 'font-size': 'inherit !important' },
-  };
-}
+// The grain of a dark paper stock: fine pale speckle plus faint, larger
+// blotches where the fibres sit thicker, warm-toned and at very low opacity. Drawn
+// once by the browser from this SVG and tiled; stitchTiles keeps the seams
+// invisible. No image file to load, so it works offline too.
+const PAPER_SVG =
+  "<svg xmlns='http://www.w3.org/2000/svg' width='420' height='420'>" +
+  "<filter id='m'><feTurbulence type='fractalNoise' baseFrequency='0.012' numOctaves='3' seed='4' stitchTiles='stitch'/>" +
+  "<feColorMatrix values='0 0 0 0 0.62 0 0 0 0 0.52 0 0 0 0 0.36 0 0 0 0.07 0'/></filter>" +
+  "<filter id='g'><feTurbulence type='fractalNoise' baseFrequency='0.85' numOctaves='2' seed='9' stitchTiles='stitch'/>" +
+  "<feColorMatrix values='0 0 0 0 0.85 0 0 0 0 0.78 0 0 0 0 0.64 0 0 0 0.06 0'/></filter>" +
+  "<rect width='100%' height='100%' filter='url(#m)'/><rect width='100%' height='100%' filter='url(#g)'/></svg>";
+export const PAPER_TEXTURE = `url("data:image/svg+xml,${encodeURIComponent(PAPER_SVG)}")`;
+
+// The app's own stylesheets (the margins around the book, the text and PDF
+// readers) use the same texture through this variable.
+if (typeof document !== 'undefined') document.documentElement.style.setProperty('--paper-texture', PAPER_TEXTURE);
 
 // Paper and ink for each reading theme. Shared with FlowReader, which
 // styles the book in the page instead of in epub.js's iframes.
 export const READING_THEMES = {
-  light: { background: '#ffffff', color: '#1c1c1e' },
+  // A book printed on dark paper: warm charcoal stock with grain, and
+  // parchment-coloured ink instead of screen white. Softer than Dark, which
+  // is for OLED. Hyphenation evens out justified lines the way typesetting
+  // does.
+  paper: {
+    background: '#1c1915',
+    color: '#d8ccb2',
+    texture: PAPER_TEXTURE,
+    extra: { hyphens: 'auto', '-webkit-hyphens': 'auto', 'text-rendering': 'optimizeLegibility' },
+  },
   sepia: { background: '#f4ecd8', color: '#5b4636' },
-  // Neutral, not tinted: the old #18181a had a little more blue than red
-  // or green, and next to the warm app chrome it read as navy, not black.
-  dark: { background: '#111111', color: '#e6e6e6' },
-};
+  // For OLED screens: true black, so those pixels are simply off. The ink
+  // is a soft grey, not white, because white on pure black glows and
+  // smears on OLED and tires the eyes.
+  dark: { background: '#000000', color: '#d4d4d4' },
+} as Record<'paper' | 'sepia' | 'dark', { background: string; color: string; texture?: string; extra?: Record<string, string> }>;
+
+function rulesFor(theme: (typeof READING_THEMES)['paper']) {
+  const body: Record<string, string> = { background: theme.background, color: theme.color, ...theme.extra };
+  if (theme.texture) {
+    body['background-image'] = theme.texture;
+    body['background-repeat'] = 'repeat';
+  }
+  return {
+    body,
+    [TEXT_ELEMENTS]: { 'font-size': 'inherit !important' },
+    // Chapter titles are often links back to the contents. Left to the
+    // browser they're bright link blue, unreadable on the dark themes.
+    'a:link, a:visited': { color: 'inherit' },
+  };
+}
 
 const THEME_RULES = {
-  light: rulesFor(READING_THEMES.light),
+  paper: rulesFor(READING_THEMES.paper),
   sepia: rulesFor(READING_THEMES.sepia),
   dark: rulesFor(READING_THEMES.dark),
 };
@@ -53,7 +88,7 @@ export const FONT_STACKS: Record<string, string> = {
 // internally), so registration is cheap object bookkeeping done fresh per
 // rendition — nothing here is process-global state.
 export function registerThemes(rendition: Rendition): void {
-  rendition.themes.register('light', THEME_RULES.light);
+  rendition.themes.register('paper', THEME_RULES.paper);
   rendition.themes.register('sepia', THEME_RULES.sepia);
   rendition.themes.register('dark', THEME_RULES.dark);
 }

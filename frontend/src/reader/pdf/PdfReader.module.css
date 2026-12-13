@@ -10,8 +10,13 @@
   --pdf-chrome-bg: #ece2ca;
 }
 
+.wrap[data-theme='paper'] {
+  --pdf-chrome-bg: #16130f;
+  background-image: var(--paper-texture);
+}
+
 .wrap[data-theme='dark'] {
-  --pdf-chrome-bg: #0b0b0b;
+  --pdf-chrome-bg: #000000;
 }
 
 .scrollArea {
@@ -145,6 +150,11 @@
 .wrap[data-theme='dark'] .progressTrack,
 .wrap[data-theme='dark'] .progressLabel {
   color: #a8a49c;
+}
+
+.wrap[data-theme='paper'] .progressTrack,
+.wrap[data-theme='paper'] .progressLabel {
+  color: #8a806b;
 }
 
 .wrap[data-theme='sepia'] .progressTrack,

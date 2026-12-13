@@ -5,7 +5,7 @@ import { readJSON, writeJSON } from '../utils/storage';
 const STORAGE_KEY = 'syncer:reader-settings:v1';
 
 const DEFAULT_READER_SETTINGS: ReaderSettings = {
-  theme: 'light',
+  theme: 'paper',
   fontFamily: 'georgia',
   fontSize: 18,
   lineHeight: 1.6,
@@ -15,7 +15,10 @@ const DEFAULT_READER_SETTINGS: ReaderSettings = {
 };
 
 function load(): ReaderSettings {
-  return { ...DEFAULT_READER_SETTINGS, ...readJSON<Partial<ReaderSettings>>(STORAGE_KEY) };
+  const saved = readJSON<Partial<ReaderSettings>>(STORAGE_KEY) ?? {};
+  // 'light' was replaced by 'paper'; anyone who had it gets the new one.
+  if ((saved.theme as string | undefined) === 'light') saved.theme = 'paper';
+  return { ...DEFAULT_READER_SETTINGS, ...saved };
 }
 
 /**

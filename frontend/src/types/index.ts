@@ -106,7 +106,7 @@ export interface TocItem {
   items?: TocItem[];
 }
 
-export type ReaderTheme = 'light' | 'sepia' | 'dark';
+export type ReaderTheme = 'paper' | 'sepia' | 'dark';
 
 export interface ReaderPadding {
   top: number;

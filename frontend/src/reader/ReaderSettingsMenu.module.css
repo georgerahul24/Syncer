@@ -113,8 +113,9 @@
 }
 
 .group:first-child .segmented button:nth-child(1) {
-  background: #ffffff !important;
-  color: #1c1c1e !important;
+  background: #1c1915 var(--paper-texture) !important;
+  color: #d8ccb2 !important;
+  box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.08);
 }
 
 .group:first-child .segmented button:nth-child(2) {
@@ -123,9 +124,9 @@
 }
 
 .group:first-child .segmented button:nth-child(3) {
-  background: #111111 !important;
-  color: #e6e6e6 !important;
-  box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.08);
+  background: #000000 !important;
+  color: #d4d4d4 !important;
+  box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.1);
 }
 
 .group:first-child .segmented .segmentedActive {
