@@ -34,6 +34,11 @@ export const SESSION_COOKIE_NAME = 'syncer_session';
 // ALLOW_REGISTRATION=true reopens it (e.g. to add a family member).
 export const ALLOW_REGISTRATION = process.env.ALLOW_REGISTRATION === 'true';
 
+// Looking up which series a book belongs to sends its title and author to
+// Wikidata and Open Library (see books/series.ts). SERIES_LOOKUP=off stops
+// that. Always off under the test runner, which must not touch the network.
+export const SERIES_LOOKUP_ENABLED = process.env.SERIES_LOOKUP !== 'off' && !process.env.NODE_TEST_CONTEXT;
+
 // Origins allowed to call the API cross-origin with credentials: the native
 // apps (Tauri serves them from these). The web app is same-origin and needs
 // no entry. EXTRA_ORIGINS adds more, comma-separated.

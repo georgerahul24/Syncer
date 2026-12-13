@@ -13,6 +13,7 @@ import { createBookFromUpload } from './createBook.js';
 import { getOwnedBook, getOwnedRow, type BookRow } from './access.js';
 import { getReadingProgress } from '../sync/hub.js';
 import { deleteBookTextIndex, reindexTxtContent } from '../search/textIndex.js';
+import { queueSeriesLookup } from './series.js';
 
 export const booksRouter = Router();
 
@@ -73,6 +74,9 @@ function toDto(
     coverUrl: book.coverPath ? `/api/books/${book.id}/cover` : null,
     syncEnabled: !!book.syncEnabled,
     folderId: book.folderId,
+    series: book.series ?? null,
+    seriesIndex: book.seriesIndex ?? null,
+    seriesSource: book.seriesSource ?? null,
     tags,
     createdAt: book.createdAt,
     updatedAt: book.updatedAt,
@@ -186,6 +190,36 @@ booksRouter.put(
     const enabled = requireEnabledFlag(req.body);
     db.prepare(`UPDATE books SET syncEnabled = ? WHERE id = ?`).run(enabled ? 1 : 0, book.id);
     res.json({ syncEnabled: enabled });
+  })
+);
+
+// Sets a book's series by hand ({ series, seriesIndex }; series null means
+// "not in a series"), or with { auto: true } forgets any manual choice and
+// looks it up again.
+booksRouter.put(
+  '/:id/series',
+  asyncRoute(async (req, res) => {
+    const book = getOwnedBook(req.userId!, req.params.id);
+    const body = req.body ?? {};
+    if (body.auto === true) {
+      db.prepare(
+        `UPDATE books SET series = NULL, seriesIndex = NULL, seriesSource = NULL, seriesCheckedAt = NULL WHERE id = ?`
+      ).run(book.id);
+      queueSeriesLookup(book.id);
+      res.json({ series: null, seriesIndex: null, seriesSource: null });
+      return;
+    }
+    const { series, seriesIndex } = body;
+    if (series !== null && typeof series !== 'string') throw new AppError(400, 'series must be a string or null');
+    if (seriesIndex !== null && seriesIndex !== undefined && (typeof seriesIndex !== 'number' || !Number.isFinite(seriesIndex) || seriesIndex <= 0)) {
+      throw new AppError(400, 'seriesIndex must be a positive number or null');
+    }
+    const name = typeof series === 'string' ? series.trim().slice(0, 200) || null : null;
+    const index = name ? (seriesIndex ?? null) : null;
+    db.prepare(
+      `UPDATE books SET series = ?, seriesIndex = ?, seriesSource = 'manual', seriesCheckedAt = ? WHERE id = ?`
+    ).run(name, index, new Date().toISOString(), book.id);
+    res.json({ series: name, seriesIndex: index, seriesSource: 'manual' });
   })
 );
 

@@ -127,3 +127,24 @@
   font-weight: 600;
   font-size: var(--text-sm);
 }
+
+.seriesIndex {
+  flex: 0 0 64px;
+  text-align: center;
+}
+
+.seriesHint {
+  margin-top: var(--space-2);
+  font-size: var(--text-xs);
+  color: var(--color-text-tertiary);
+}
+
+.linkButton {
+  color: var(--color-accent);
+  font-size: inherit;
+  font-weight: 600;
+}
+
+.linkButton:hover {
+  text-decoration: underline;
+}

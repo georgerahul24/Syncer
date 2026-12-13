@@ -20,6 +20,7 @@ import { forgetResolvedBase, isNativeApp } from '../services/serverConfig';
 import { flush as flushOfflineQueue } from '../services/offlineQueue';
 import { IconRefresh } from '../reader/icons';
 import styles from './LibraryPage.module.css';
+import { compareBooks, groupBySeries } from '../services/series';
 import { readJSON, writeJSON } from '../utils/storage';
 
 // How recently the shelf must have been refreshed for returning to the tab
@@ -229,12 +230,52 @@ export default function LibraryPage() {
     }
   };
 
+  // The server works out a book's series in the background just after it's
+  // added (or when asked to look again), a second or so later. Fetch the
+  // book again a couple of times to pick the answer up without a refresh.
+  const followSeriesLookup = (bookId: string) => {
+    for (const delay of [3000, 9000]) {
+      setTimeout(async () => {
+        try {
+          const fresh = await booksApi.get(bookId);
+          const patch = { series: fresh.series, seriesIndex: fresh.seriesIndex, seriesSource: fresh.seriesSource };
+          setBooks((prev) => prev?.map((b) => (b.id === bookId ? { ...b, ...patch } : b)) ?? null);
+          setOrganizingBook((prev) => (prev && prev.id === bookId ? { ...prev, ...patch } : prev));
+        } catch {
+          // Offline or deleted meanwhile: the next library refresh catches up.
+        }
+      }, delay);
+    }
+  };
+
+  const setBookSeries = async (book: Book, series: string | null, seriesIndex: number | null) => {
+    try {
+      const patch = await booksApi.setSeries(book.id, { series, seriesIndex });
+      setBooks((prev) => prev?.map((b) => (b.id === book.id ? { ...b, ...patch } : b)) ?? null);
+      setOrganizingBook((prev) => (prev && prev.id === book.id ? { ...prev, ...patch } : prev));
+    } catch {
+      setError('Could not save the series.');
+    }
+  };
+
+  const findBookSeries = async (book: Book) => {
+    try {
+      const patch = await booksApi.setSeries(book.id, { auto: true });
+      setBooks((prev) => prev?.map((b) => (b.id === book.id ? { ...b, ...patch } : b)) ?? null);
+      setOrganizingBook((prev) => (prev && prev.id === book.id ? { ...prev, ...patch } : prev));
+      followSeriesLookup(book.id);
+    } catch {
+      setError('Could not look up the series.');
+    }
+  };
+
   const uploadFile = async (file: File) => {
     setError(null);
     setUploadPct(0);
     try {
       const book = await booksApi.upload(file, (fraction) => setUploadPct(fraction));
       setBooks((prev) => (prev ? [book, ...prev] : [book]));
+      followSeriesLookup(book.id);
     } catch (err) {
       setError(err instanceof ApiError ? err.message : 'Upload failed.');
     } finally {
@@ -432,8 +473,10 @@ export default function LibraryPage() {
     .filter((b) => b.progress && b.progress.progress > 0 && b.progress.progress < 0.98)
     .sort((a, b) => (b.progress!.updatedAt > a.progress!.updatedAt ? 1 : -1))
     .slice(0, 8);
-  const recentlyAdded = [...books].sort((a, b) => (b.createdAt > a.createdAt ? 1 : -1)).slice(0, 8);
-  const allBooks = [...books].sort((a, b) => a.title.localeCompare(b.title));
+  // Just the last few: everything else is in All Books below.
+  const recentlyAdded = [...books].sort((a, b) => (b.createdAt > a.createdAt ? 1 : -1)).slice(0, 3);
+  const seriesGroups = groupBySeries(books);
+  const allBooks = [...books].sort(compareBooks);
 
   const filteredBooks = books
     .filter((b) => {
@@ -442,7 +485,7 @@ export default function LibraryPage() {
       if (filter.kind === 'tag') return b.tags.some((t) => t.name === filter.name);
       return true;
     })
-    .sort((a, b) => a.title.localeCompare(b.title));
+    .sort(compareBooks);
 
   const filterTitle =
     filter.kind === 'folder'
@@ -619,6 +662,36 @@ export default function LibraryPage() {
                   </div>
                 </section>
 
+                {seriesGroups.length > 0 && (
+                  <section className={styles.section}>
+                    <h2 className={styles.sectionTitle}>Series</h2>
+                    {seriesGroups.map((g) => (
+                      <div key={g.name} className={styles.seriesGroup}>
+                        <h3 className={styles.seriesName}>
+                          {g.name} <span className={styles.seriesCount}>{g.books.length} books</span>
+                        </h3>
+                        <div className={styles.row}>
+                          {g.books.map((b) => (
+                            <BookCard
+                              key={b.id}
+                              book={b}
+                              inSeriesRow
+                        folders={folders}
+                        onOpen={openBook}
+                        onDelete={deleteBook}
+                        onOrganize={setOrganizingBook}
+                        onSetFolder={setBookFolder}
+                          onShowAnalytics={setAnalyticsBook}
+                          offlineState={offlineStateFor(b.id)}
+                          onToggleOffline={toggleOffline}
+                      />
+                          ))}
+                        </div>
+                      </div>
+                    ))}
+                  </section>
+                )}
+
                 <section className={styles.section}>
                   <h2 className={styles.sectionTitle}>All Books</h2>
                   <div className={styles.grid}>
@@ -676,6 +749,8 @@ export default function LibraryPage() {
           onSetFolder={(folderId) => setBookFolder(organizingBook, folderId)}
           onAddTag={(name) => addTagToBook(organizingBook, name)}
           onRemoveTag={(tagId) => removeTagFromBook(organizingBook, tagId)}
+          onSetSeries={(series, index) => setBookSeries(organizingBook, series, index)}
+          onFindSeries={() => findBookSeries(organizingBook)}
         />
       )}
 

@@ -5,6 +5,7 @@ import './database/db.js'; // ensures schema is applied before anything else tou
 import { createApp } from './app.js';
 import { attachWebSocketServer } from './websocket/server.js';
 import { backfillMissingTextIndexes } from './search/textIndex.js';
+import { backfillSeries } from './books/series.js';
 import { PORT, TLS_CERT_FILE, TLS_KEY_FILE } from './config.js';
 
 // HTTPS when a cert/key pair is configured, plain HTTP otherwise. This is the
@@ -68,3 +69,6 @@ server.listen(PORT, '0.0.0.0', () => {
 // work to do for books that predate the search feature, and shouldn't
 // delay startup while it indexes them. See search/README.md.
 backfillMissingTextIndexes().catch((err) => console.error('[search] startup backfill failed:', err));
+// Same idea for series: books added before series detection existed, and
+// any whose lookup failed last time because a service was unreachable.
+backfillSeries();

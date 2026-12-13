@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react';
 import type { Book, Folder } from '../types';
 import PdfCoverThumbnail from '../reader/pdf/PdfCoverThumbnail';
 import { getOfflineCoverUrl } from '../utils/offlineBooks';
+import { seriesLabel } from '../services/series';
 import styles from './BookCard.module.css';
 
 export const BOOK_DRAG_MIME = 'application/x-syncer-book-id';
@@ -11,6 +12,7 @@ export type OfflineState = { kind: 'none' | 'available' } | { kind: 'downloading
 export default function BookCard({
   book,
   subtitle,
+  inSeriesRow = false,
   folders,
   offlineState,
   onOpen,
@@ -22,6 +24,8 @@ export default function BookCard({
 }: {
   book: Book;
   subtitle?: string;
+  /** Shown under a heading naming the series: the card only needs the number. */
+  inSeriesRow?: boolean;
   folders: Folder[];
   offlineState: OfflineState;
   onOpen: (book: Book) => void;
@@ -199,6 +203,11 @@ export default function BookCard({
         )}
       </div>
       <div className={styles.title}>{book.title}</div>
+      {seriesLabel(book, { withName: !inSeriesRow }) && (
+        <div className={styles.series} title={seriesLabel(book) ?? undefined}>
+          {seriesLabel(book, { withName: !inSeriesRow })}
+        </div>
+      )}
       <div className={styles.meta}>{subtitle ?? book.author ?? ' '}</div>
       {book.tags.length > 0 && (
         <div className={styles.tagRow}>

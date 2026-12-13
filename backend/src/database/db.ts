@@ -22,6 +22,21 @@ const here = path.dirname(fileURLToPath(import.meta.url));
 const schema = fs.readFileSync(path.join(here, 'schema.sql'), 'utf-8');
 db.exec(schema);
 
+// Columns added after the first release. CREATE TABLE IF NOT EXISTS leaves
+// an existing table alone, so older databases get them here instead.
+function addColumn(table: string, column: string, definition: string) {
+  const cols = db.prepare(`PRAGMA table_info(${table})`).all() as Array<{ name: string }>;
+  if (!cols.some((c) => c.name === column)) db.exec(`ALTER TABLE ${table} ADD COLUMN ${column} ${definition}`);
+}
+// Which series a book is part of and its number in it (see books/series.ts).
+// seriesSource says where that came from: 'epub', 'wikidata',
+// 'openlibrary', 'manual', or 'none' once a lookup found nothing.
+// seriesCheckedAt is NULL until a lookup has run.
+addColumn('books', 'series', 'TEXT');
+addColumn('books', 'seriesIndex', 'REAL');
+addColumn('books', 'seriesSource', 'TEXT');
+addColumn('books', 'seriesCheckedAt', 'TEXT');
+
 // reader_sessions is a live mirror of the in-memory WebSocket registry in
 // sync/hub.ts (see that file), not durable state — a fresh process starts
 // with zero live connections by definition, so any row still here is left

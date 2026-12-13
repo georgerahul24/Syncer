@@ -146,6 +146,12 @@ export const books = {
     request<{ syncEnabled: boolean }>(`/books/${id}/sync`, { method: 'PUT', body: JSON.stringify({ enabled }) }),
   setFolder: (id: string, folderId: string | null) =>
     request<{ folderId: string | null }>(`/books/${id}/folder`, { method: 'PUT', body: JSON.stringify({ folderId }) }),
+  /** { series, seriesIndex } sets it by hand; { auto: true } looks it up again. */
+  setSeries: (id: string, body: { series: string | null; seriesIndex: number | null } | { auto: true }) =>
+    request<{ series: string | null; seriesIndex: number | null; seriesSource: Book['seriesSource'] }>(`/books/${id}/series`, {
+      method: 'PUT',
+      body: JSON.stringify(body),
+    }),
   fileUrl: (id: string) => assetUrl(`/api/books/${id}/file`),
   coverUrl: (id: string) => assetUrl(`/api/books/${id}/cover`),
   saveTextContent: (id: string, content: string) =>

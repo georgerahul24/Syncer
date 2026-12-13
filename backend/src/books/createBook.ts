@@ -9,6 +9,7 @@ import { extractPdfMetadata } from './pdfMetadata.js';
 import { extractEpubMetadata } from './epubMetadata.js';
 import { getOwnedBook, type BookFormat, type BookRow } from './access.js';
 import { indexBookAsync } from '../search/textIndex.js';
+import { queueSeriesLookup } from './series.js';
 
 const PDF_MAGIC = Buffer.from('%PDF-');
 const ZIP_MAGIC = Buffer.from([0x50, 0x4b, 0x03, 0x04]);
@@ -185,5 +186,6 @@ export async function createBookFromUpload(userId: string, tempFilePath: string,
   // response shouldn't wait on it. Errors are caught and logged inside.
   void indexBookAsync(bookId, userId, format, destPath);
 
+  queueSeriesLookup(bookId);
   return getOwnedBook(userId, bookId);
 }

@@ -14,6 +14,10 @@ export interface BookRow {
   identifier: string | null;
   syncEnabled: number;
   folderId: string | null;
+  series: string | null;
+  seriesIndex: number | null;
+  seriesSource: string | null;
+  seriesCheckedAt: string | null;
   createdAt: string;
   updatedAt: string;
 }
