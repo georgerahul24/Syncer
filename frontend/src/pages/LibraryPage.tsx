@@ -482,7 +482,8 @@ export default function LibraryPage() {
   const filteredBooks = books
     .filter((b) => {
       if (filter.kind === 'folder') return b.folderId === filter.id;
-      if (filter.kind === 'unfiled') return b.folderId === null;
+      // A book in a series already has a home, its series folder.
+      if (filter.kind === 'unfiled') return b.folderId === null && !b.series;
       if (filter.kind === 'tag') return b.tags.some((t) => t.name === filter.name);
       if (filter.kind === 'series') return b.series?.toLocaleLowerCase() === filter.name.toLocaleLowerCase();
       return true;
