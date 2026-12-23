@@ -17,7 +17,7 @@
     "fast-xml-parser": "^5.11.1",
     "multer": "^2.0.2",
     "pdfjs-dist": "^4.7.76",
-    "ws": "^8.18.0"
+    "ws": "^8.23.0"
   },
   "devDependencies": {
     "@types/adm-zip": "^0.5.7",
